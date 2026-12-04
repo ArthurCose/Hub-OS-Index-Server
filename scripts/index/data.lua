@@ -25,21 +25,24 @@ local Data = {
 
 local save_loaded = false
 
-Async.read_file(SAVE_PATH).and_then(function(data)
-  save_loaded = true
+---Returns a list of previously connected servers
+---@return Net.Promise<string[]>
+function Data.reload()
+  return Async.create_scope(function()
+    local data = Async.await(Async.read_file(SAVE_PATH))
 
-  if not data or #data == 0 then
-    return
-  end
+    save_loaded = true
 
-  local json = JSON.decode(data)
-  Data.server_info_map = json.servers
+    if not data or #data == 0 then
+      return {}
+    end
 
-  -- see if the previously active servers are still up
-  for _, address in ipairs(json.active_servers) do
-    Async.message_server(address, "index_request:register")
-  end
-end)
+    local json = JSON.decode(data)
+    Data.server_info_map = json.servers
+
+    return json.active_servers
+  end)
+end
 
 function Data.save()
   if save_loaded then

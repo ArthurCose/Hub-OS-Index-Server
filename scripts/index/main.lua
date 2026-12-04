@@ -15,4 +15,12 @@ local function update_loop()
   index_data.save()
 end
 
-update_loop()
+index_data.reload().and_then(function(previously_connected)
+  -- see if the previously active servers are still up
+  for _, address in ipairs(previously_connected) do
+    Async.message_server(address, "index_request:register")
+  end
+
+  -- give 5s for a response then restart the update loop
+  Async.sleep(5).and_then(update_loop)
+end)
