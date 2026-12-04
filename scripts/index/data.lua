@@ -28,14 +28,25 @@ local save_loaded = false
 Async.read_file(SAVE_PATH).and_then(function(data)
   save_loaded = true
 
-  if data and #data > 0 then
-    Data.server_info_map = JSON.decode(data)
+  if not data or #data == 0 then
+    return
+  end
+
+  local json = JSON.decode(data)
+  Data.server_info_map = json.servers
+
+  -- see if the previously active servers are still up
+  for _, address in ipairs(json.active_servers) do
+    Async.message_server(address, "index_request:register")
   end
 end)
 
 function Data.save()
   if save_loaded then
-    Async.write_file(SAVE_PATH, JSON.encode(Data.server_info_map))
+    Async.write_file(SAVE_PATH, JSON.encode({
+      active_servers = Data.active_servers,
+      servers = Data.server_info_map,
+    }))
   end
 end
 
